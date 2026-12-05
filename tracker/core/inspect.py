@@ -3,6 +3,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -12,6 +13,38 @@ from pathlib import Path
 from tracker.util.files import load_toml
 
 GIT_TIMEOUT = 5
+
+# Syncthing keeps this in the root of every folder it shares
+SYNC_MARKERS = (".stfolder",)
+
+# Android's shared storage, which every app with storage access can write
+ANDROID_SHARED = (Path("/storage"), Path("/sdcard"), Path("/mnt"))
+
+# Repository config that names a program these read-only commands would run
+SAFE_CONFIG = ("core.fsmonitor=false", "core.hooksPath=/dev/null", "log.showSignature=false")
+
+
+#
+# Trust
+#
+
+
+def on_android() -> bool:
+	return sys.platform == "android" or bool(os.environ.get("ANDROID_ROOT"))
+
+
+def writable_elsewhere(path: str) -> bool:
+	"""Another device or app can write here, so its git config could run anything."""
+
+	try:
+		resolved = Path(os.path.expanduser(path)).resolve()
+	except (OSError, RuntimeError):
+		return True
+
+	if on_android() and any(resolved.is_relative_to(root) for root in ANDROID_SHARED):
+		return True
+
+	return any((directory / marker).exists() for directory in (resolved, *resolved.parents) for marker in SYNC_MARKERS)
 
 
 #
@@ -38,9 +71,14 @@ class GitInfo:
 
 
 def git_output(path: str, *arguments: str) -> str | None:
+	if writable_elsewhere(path):
+		return None
+
+	options = [part for setting in SAFE_CONFIG for part in ("-c", setting)]
+
 	try:
 		result = subprocess.run(
-			["git", "--no-optional-locks", "-C", path, *arguments],
+			["git", "--no-optional-locks", *options, "-C", path, *arguments],
 			capture_output=True,
 			text=True,
 			timeout=GIT_TIMEOUT,

@@ -5,7 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from tracker.config import paths
-from tracker.core.inspect import git_output
+from tracker.core.inspect import git_output, writable_elsewhere
 from tracker.core.models import Project, Projects, restore
 
 Key = Callable[[str, Project], str]
@@ -180,6 +180,10 @@ def vanished(path: str, project: Project) -> bool:
 		return False
 
 	fingerprint = str(project.get("fingerprint", "") or "")
+
+	# git is not asked there, so nothing proves it left
+	if fingerprint and writable_elsewhere(path):
+		return False
 
 	if fingerprint:
 		return fingerprint_of(path) != fingerprint

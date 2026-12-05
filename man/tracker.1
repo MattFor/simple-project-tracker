@@ -731,6 +731,11 @@ cloned it. Together they let a move, a rename and a differently laid out
 machine all be recognised as the same project.
 .B tracker doctor
 reports what is missing either mark.
+.PP
+Git never runs in a project inside a Syncthing folder (a
+.I .stfolder
+above it) or in Android's shared storage. Another device can write there, and a
+repository's own config can name a command for git to run.
 
 .SH DAEMON
 The daemon periodically scans the directories configured under

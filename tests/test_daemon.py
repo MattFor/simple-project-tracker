@@ -1,8 +1,10 @@
+import os
 import shutil
 from pathlib import Path
 
 from tests.helpers import make_settings
-from tracker.core.daemon import merge_scan
+from tracker.core import identity
+from tracker.core.daemon import merge_scan, update_database
 from tracker.core.discovery import find_projects
 from tracker.core.models import Project, Projects, archive, new_project
 
@@ -381,3 +383,37 @@ def test_the_last_machine_to_lose_it_is_the_one_that_buries_it(tmp_path: Path):
 
 	assert result.removed == [beta]
 	assert data[beta].get("archived")
+
+
+def test_two_daemons_on_one_database_stop_saving_once_they_agree(tmp_path: Path):
+	build(tmp_path / "code", "alpha")
+
+	database = tmp_path / "data.json"
+	alpha = tmp_path / "code" / "alpha" / "main.py"
+
+	os.environ["TRACKER_DATA"] = str(database)
+
+	def scan(machine: str, touched: int) -> None:
+		os.environ["XDG_STATE_HOME"] = str(tmp_path / machine)
+		identity.machine_id.cache_clear()
+
+		# each machine sees its own file times
+		os.utime(alpha, (touched, touched))
+
+		_ = update_database([str(tmp_path / "code")], True, make_settings())
+
+	try:
+		scan("pc", 1_760_000_000)
+		scan("laptop", 1_750_000_000)
+
+		saved = database.stat()
+
+		for _ in range(3):
+			scan("pc", 1_760_000_000)
+			scan("laptop", 1_750_000_000)
+
+		after = database.stat()
+	finally:
+		identity.machine_id.cache_clear()
+
+	assert (after.st_ino, after.st_mtime_ns) == (saved.st_ino, saved.st_mtime_ns)

@@ -158,6 +158,10 @@ forward, so the daemons settle on one value. If two saves still collide and Sync
 `data.sync-conflict-*.json`, the next scan merges it back and deletes it. A copy it cannot settle
 stays where it is, and `t daemon log` names it.
 
+Git never runs in a project inside a Syncthing folder (a `.stfolder` above it) or in Android's
+shared storage. Another device can write there, and a repository's own config can name a command
+for git to run. Such a project shows no git state.
+
 ```
 $ t doctor
 

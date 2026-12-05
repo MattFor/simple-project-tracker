@@ -738,6 +738,9 @@
    {GRAY}machine that ever cloned it. Together they let a move, a rename and a{RESET}
    {GRAY}differently laid out machine all be recognised as the same project.{RESET}
 
+   {GRAY}Git never runs in a project inside a Syncthing folder or Android's{RESET}
+   {GRAY}shared storage, as another device could plant a command in its config.{RESET}
+
       {GREEN}tracker doctor{RESET}   {GRAY}what is wrong with the database{RESET}
       {GREEN}tracker fix{RESET}      {GRAY}put it right, undoable{RESET}
 
