@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.4.4] - 00:06 CET 06-12-2026
+
+### Fixed
+
+- A repository planted in a shared folder (a phone's Syncthing folder, say) could name a command in
+  its own git config, and `t info`, the browser and the daemon ran it through git. Git now never
+  runs in a project inside a Syncthing folder, or in Android's shared storage, and such a project
+  shows no git state. Everywhere else git runs with `core.fsmonitor`, hooks and signature checks
+  off.
+
 ## [1.4.3] - 14:29 CET 05-12-2026
 
 ### Fixed
@@ -136,6 +146,7 @@ First release! Scanning, the database, statuses and notes, selection by ID, TID,
 path, range or status, list filters, the row format, relative times, the daemon, shell
 completion, the settings file and the man page.
 
+[1.4.4]: https://github.com/MattFor/simple-project-tracker/releases/tag/v1.4.4
 [1.4.3]: https://github.com/MattFor/simple-project-tracker/releases/tag/v1.4.3
 [1.4.2]: https://github.com/MattFor/simple-project-tracker/releases/tag/v1.4.2
 [1.4.1]: https://github.com/MattFor/simple-project-tracker/releases/tag/v1.4.1
