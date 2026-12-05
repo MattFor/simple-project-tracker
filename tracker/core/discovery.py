@@ -15,6 +15,7 @@ from tracker.core.models import (
 	new_project,
 	restore,
 )
+from tracker.util.text import latest
 
 
 def matches_any(name: str, patterns: Iterable[str]) -> bool:
@@ -193,7 +194,8 @@ def find_projects(
 		known = projects.get(project_path)
 
 		if known is not None:
-			known["last_touched"] = last_touched
+			# forward only, as in the daemon (core/daemon.py _refresh)
+			known["last_touched"] = latest(known["last_touched"], last_touched, settings["display"]["time_format"])
 
 			_ = mark(project_path, known)
 

@@ -1,5 +1,6 @@
 import re
 from datetime import datetime
+from typing import Any
 
 _ANSI = re.compile(r"\033\[[0-9;]*m")
 _WHITESPACE = re.compile(r"\s+")
@@ -286,6 +287,36 @@ def parse_time(value: str, time_format: str) -> datetime | None:
 			continue
 
 	return None
+
+
+def _extreme(first: Any, second: Any, time_format: str, *, newest: bool) -> str:
+	values = [str(value) for value in (first, second) if str(value or "")]
+
+	if not values:
+		return ""
+
+	dated = [
+		(moment, value)
+		for moment, value in ((parse_time(value, time_format), value) for value in values)
+		if moment is not None
+	]
+
+	if not dated:
+		return values[0]
+
+	return (max(dated) if newest else min(dated))[1]
+
+
+def earliest(first: Any, second: Any, time_format: str) -> str:
+	"""The older of two time stamps; one that does not parse ("unknown") loses to one that does."""
+
+	return _extreme(first, second, time_format, newest=False)
+
+
+def latest(first: Any, second: Any, time_format: str) -> str:
+	"""The newer of two time stamps; one that does not parse ("unknown") loses to one that does."""
+
+	return _extreme(first, second, time_format, newest=True)
 
 
 def days_since(moment: datetime, now: datetime | None = None) -> float:

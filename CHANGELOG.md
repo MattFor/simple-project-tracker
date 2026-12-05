@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Two machines running the daemon on one synced database overwrote each other every scan, as each
+  saw other file times, and Syncthing piled up conflict copies. A project's last touched time now
+  only moves forward, so the machines agree and save only when something changed.
+- The daemon merges `data.sync-conflict-*.json` copies back into the database and deletes them. It
+  keeps the newest times, the highest use count, every machine, and the status or note edited last.
+  A copy holding anything else, such as an edit made by an older version, stays for you to compare,
+  and the daemon log names it.
+
 ## [1.4.2] - 09:14 CET 16-11-2026
 
 ### Fixed

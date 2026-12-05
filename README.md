@@ -153,6 +153,11 @@ media = "/archives/media"        # stored as @media/photos, wherever media point
 Roots belonging to one machine alone go in `~/.config/tracker/roots.toml`, which holds the
 same table and stays out of whatever syncs the settings.
 
+Each machine can run the daemon on the same database. A project's last touched time only moves
+forward, so the daemons settle on one value. If two saves still collide and Syncthing leaves a
+`data.sync-conflict-*.json`, the next scan merges it back and deletes it. A copy it cannot settle
+stays where it is, and `t daemon log` names it.
+
 ```
 $ t doctor
 
@@ -220,6 +225,9 @@ LLMs were used to:
 
 **HOWEVER**, the output was then manually reviewed and issues were fixed by a human.  
 I wanted to get this project out asap as I really needed it :P
+
+An LLM also wrote the handling of sync conflicts in 1.4.3 (`tracker/core/conflicts.py` and the daemon
+changes around it). Its tests cover it.
 
 ## License
 

@@ -3,7 +3,7 @@ import time
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 from tracker.cli.entries import Context, confirm, plural
 from tracker.config import paths
@@ -21,7 +21,7 @@ from tracker.core.identity import (
 from tracker.core.models import Project, archive
 from tracker.core.storage import data_path
 from tracker.ui.ansi import C
-from tracker.util.text import parse_time
+from tracker.util.text import earliest, latest
 
 NAMES = ("check", "report", "fix", "apply", "repair")
 
@@ -252,32 +252,6 @@ def examine(context: Context, *, deep: bool = True) -> Report:
 #
 
 
-def _extreme(first: Any, second: Any, time_format: str, *, newest: bool) -> str:
-	values = [str(value) for value in (first, second) if str(value or "")]
-
-	if not values:
-		return ""
-
-	dated = [
-		(moment, value)
-		for moment, value in ((parse_time(value, time_format), value) for value in values)
-		if moment is not None
-	]
-
-	if not dated:
-		return values[0]
-
-	return (max(dated) if newest else min(dated))[1]
-
-
-def _earliest(first: Any, second: Any, time_format: str) -> str:
-	return _extreme(first, second, time_format, newest=False)
-
-
-def _latest(first: Any, second: Any, time_format: str) -> str:
-	return _extreme(first, second, time_format, newest=True)
-
-
 def merge(old: Project, new: Project, settings: Settings) -> None:
 	time_format: str = settings["display"]["time_format"]
 	default: str = settings["projects"]["default_status"]
@@ -301,12 +275,12 @@ def merge(old: Project, new: Project, settings: Settings) -> None:
 	else:
 		new["note"] = kept or fresh
 
-	first_seen = _earliest(old.get("first_seen"), new.get("first_seen"), time_format)
+	first_seen = earliest(old.get("first_seen"), new.get("first_seen"), time_format)
 
 	if first_seen:
 		new["first_seen"] = first_seen
 
-	last_used = _latest(old.get("last_used"), new.get("last_used"), time_format)
+	last_used = latest(old.get("last_used"), new.get("last_used"), time_format)
 
 	if last_used:
 		new["last_used"] = last_used

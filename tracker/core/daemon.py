@@ -22,6 +22,7 @@ from tracker.core.identity import (
 	vanished,
 	was_seen,
 )
+from tracker.core.conflicts import fold_conflicts
 from tracker.core.labels import apply_labels
 from tracker.core.models import (
 	Projects,
@@ -35,6 +36,7 @@ from tracker.core.storage import data_path, load_data, locked, save_data
 from tracker.ui.ansi import C
 from tracker.ui.ask import confirm
 from tracker.util.files import load_json, read_toml, save_json
+from tracker.util.text import latest
 
 #
 # Process control
@@ -350,9 +352,11 @@ class ScanResult:
 	removed: list[str] = field(default_factory=list)
 	moved: list[tuple[str, str]] = field(default_factory=list)
 	blocked: list[str] = field(default_factory=list)
+	folded: list[str] = field(default_factory=list)
+	kept: list[tuple[str, list[str]]] = field(default_factory=list)
 
 
-def _refresh(data: Projects, found: Projects, timestamp: str) -> None:
+def _refresh(data: Projects, found: Projects, timestamp: str, time_format: str) -> None:
 	for project_path, scanned_project in found.items():
 		existing = data.get(project_path)
 
@@ -366,7 +370,8 @@ def _refresh(data: Projects, found: Projects, timestamp: str) -> None:
 			data[project_path] = entry
 			continue
 
-		existing["last_touched"] = scanned_project["last_touched"]
+		# Forward only: machines see different file times, and a step back would make them overwrite each other.
+		existing["last_touched"] = latest(existing["last_touched"], scanned_project["last_touched"], time_format)
 
 		_ = mark(project_path, existing)
 
@@ -424,7 +429,7 @@ def merge_scan(
 	timestamp = time.strftime(settings["daemon"]["timestamp_format"])
 	exclude: list[str] = settings["scan"]["exclude"]
 
-	_refresh(data, found, timestamp)
+	_refresh(data, found, timestamp, settings["display"]["time_format"])
 
 	added = [path for path in data if path not in before_paths]
 	gone = _missing(data, valid, found, exclude)
@@ -485,10 +490,21 @@ def update_database(
 	with locked(data_path(settings)):
 		data = load_data(settings)
 
-		result = merge_scan(data, valid, found, archive, settings)
+		folded = fold_conflicts(data, settings)
 
-		if result.changed:
-			_ = save_data(data, settings)
+		result = merge_scan(data, valid, found, archive, settings)
+		result.changed = result.changed or folded.changed
+
+		# a copy goes only once what it held is saved
+		if result.changed and not save_data(data, settings):
+			folded.resolved.clear()
+
+		for path in folded.resolved:
+			with contextlib.suppress(OSError):
+				path.unlink()
+
+	result.folded = [path.name for path in folded.resolved]
+	result.kept = [(path.name, entries) for path, entries in folded.kept]
 
 	return data, result
 
@@ -592,6 +608,7 @@ def run(settings: Settings | None = None) -> int:
 	write_pid(os.getpid(), settings, watched, started_at)
 
 	recorded = (str(settings.path), str(data_path(settings)), list(watched))
+	reported: set[str] = set()
 
 	stopping = False
 
@@ -661,6 +678,14 @@ def run(settings: Settings | None = None) -> int:
 					[(str(data[path]["id"]), Path(path).name, path) for path in result.blocked],
 					timestamp,
 				)
+
+			if result.folded:
+				print(f"[{timestamp}] folded {', '.join(result.folded)} into the database")
+
+			for name, entries in result.kept:
+				if name not in reported:
+					print(f"[{timestamp}] kept {name}: {', '.join(entries)} need a person to compare")
+					reported.add(name)
 
 			if not result.added and not result.removed and result.changed:
 				print(f"[{timestamp}] database updated")

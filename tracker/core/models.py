@@ -1,3 +1,4 @@
+import time
 from typing import Any, NotRequired, TypedDict
 
 
@@ -20,6 +21,7 @@ class Project(TypedDict):
 
 	archived: NotRequired[bool]
 	archived_note: NotRequired[str]
+	edited: NotRequired[dict[str, str]]
 
 
 Projects = dict[str, Project]
@@ -27,6 +29,8 @@ Projects = dict[str, Project]
 TRANSIENT_FIELDS = ("tid",)
 
 UNKNOWN_TIME = "unknown"
+# Fixed, so edit stamps from any machine compare as text whatever the time settings say.
+EDIT_STAMP = "%Y-%m-%d %H:%M:%S"
 
 DELETED_MARKER = "[DELETED]"
 
@@ -81,6 +85,13 @@ def set_field(project: Project, field: str, value: str) -> None:
 		project["status"] = value
 	elif field == "note":
 		project["note"] = value
+	else:
+		return
+
+	# tells a conflict copy which machine changed the field last (core/conflicts.py)
+	edited = project.get("edited") or {}
+	edited[field] = time.strftime(EDIT_STAMP)
+	project["edited"] = edited
 
 
 def normalise(projects: Any) -> Projects:
@@ -133,6 +144,12 @@ def normalise(projects: Any) -> Projects:
 
 		if "archived" in entry:
 			entry["archived"] = bool(entry["archived"])
+
+		if "edited" in entry:
+			stamps: Any = entry["edited"]
+			entry["edited"] = (
+				{str(name): str(when) for name, when in stamps.items()} if isinstance(stamps, dict) else {}
+			)
 
 		cleaned[path] = entry
 

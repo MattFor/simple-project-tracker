@@ -37,6 +37,48 @@ def test_a_scan_refreshes_timestamps_without_touching_edits(tmp_path: Path):
 	assert data[alpha].get("note") == "mine"
 
 
+def test_a_scan_never_moves_last_touched_back(tmp_path: Path):
+	build(tmp_path, "alpha")
+
+	settings = make_settings()
+	found = find_projects(str(tmp_path), settings)
+
+	data: Projects = {}
+	_ = merge_scan(data, [tmp_path], found, True, settings)
+
+	alpha = str(tmp_path / "alpha")
+	scanned = data[alpha]["last_touched"]
+
+	# another machine saw a newer file in it
+	data[alpha]["last_touched"] = "2999-01-01 00:00:00"
+
+	_ = merge_scan(data, [tmp_path], found, True, settings)
+	result = merge_scan(data, [tmp_path], found, True, settings)
+
+	assert data[alpha]["last_touched"] == "2999-01-01 00:00:00"
+	assert not result.changed
+
+	data[alpha]["last_touched"] = "unknown"
+
+	_ = merge_scan(data, [tmp_path], found, True, settings)
+
+	assert data[alpha]["last_touched"] == scanned
+
+
+def test_a_rescan_into_the_database_never_moves_last_touched_back(tmp_path: Path):
+	build(tmp_path, "alpha")
+
+	settings = make_settings()
+	alpha = str(tmp_path / "alpha")
+
+	data = find_projects(str(tmp_path), settings)
+	data[alpha]["last_touched"] = "2999-01-01 00:00:00"
+
+	_ = find_projects(str(tmp_path), settings, data)
+
+	assert data[alpha]["last_touched"] == "2999-01-01 00:00:00"
+
+
 def test_a_scan_never_resurrects_what_the_database_no_longer_has(tmp_path: Path):
 	build(tmp_path, "alpha")
 
