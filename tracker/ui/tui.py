@@ -3,6 +3,7 @@ import io
 import locale
 import os
 import re
+import sys
 from collections import Counter
 from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager, redirect_stdout, suppress
@@ -499,7 +500,10 @@ def terminal_keys() -> dict[str, int]:
 	keys = KEY_SEQUENCES.copy()
 
 	for capability, code in KEY_CAPABILITIES:
-		sequence = curses.tigetstr(capability)
+		try:
+			sequence = curses.tigetstr(capability)
+		except curses.error:
+			continue  # no terminfo, as on Windows
 
 		if sequence:
 			value = sequence.decode("latin-1")
@@ -584,7 +588,8 @@ class Browser:
 	def run(self, screen: curses.window) -> None:
 		_ = curses.curs_set(0)
 		curses.use_default_colors()
-		screen.keypad(False)
+		# Escape sequences are read by hand; Windows sends key codes, not sequences
+		screen.keypad(sys.platform == "win32")
 		keys = terminal_keys()
 
 		for number in range(min(curses.COLORS, 16)):

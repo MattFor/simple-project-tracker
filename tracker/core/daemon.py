@@ -1,6 +1,7 @@
 import contextlib
 import copy
 import errno
+import io
 import os
 import signal
 import subprocess
@@ -59,7 +60,12 @@ def read_state() -> dict[str, Any] | None:
 	if not isinstance(pid, int):
 		return None
 
-	if not is_running(pid):
+	try:
+		written = pid_file.stat().st_mtime
+	except OSError:
+		written = None
+
+	if not is_running(pid, written):
 		with contextlib.suppress(OSError):
 			pid_file.unlink(missing_ok=True)
 
@@ -79,7 +85,11 @@ def read_pid() -> int | None:
 	return pid if isinstance(pid, int) else None
 
 
-def is_running(pid: int) -> bool:
+def is_running(pid: int, written: float | None = None) -> bool:
+	"""Whether the daemon is alive; written is when its pid file was saved."""
+	if sys.platform == "win32":
+		return _alive_on_windows(pid, written)
+
 	try:
 		os.kill(pid, 0)
 	except ProcessLookupError:
@@ -90,6 +100,41 @@ def is_running(pid: int) -> bool:
 		return error.errno != errno.ESRCH
 
 	return True
+
+
+def _alive_on_windows(pid: int, written: float | None) -> bool:
+	import ctypes
+	from ctypes import wintypes
+
+	kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+	kernel32.OpenProcess.restype = wintypes.HANDLE
+	kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+	kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+	kernel32.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+	kernel32.GetProcessTimes.argtypes = (wintypes.HANDLE, *[ctypes.POINTER(wintypes.FILETIME)] * 4)
+
+	handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+
+	if not handle:
+		return ctypes.get_last_error() == 5  # ERROR_ACCESS_DENIED: it exists
+
+	try:
+		code = wintypes.DWORD()
+
+		if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)) or code.value != 259:  # STILL_ACTIVE
+			return False
+
+		times = [wintypes.FILETIME() for _ in range(4)]
+
+		if written is None or not kernel32.GetProcessTimes(handle, *(ctypes.byref(value) for value in times)):
+			return True
+
+		created = ((times[0].dwHighDateTime << 32) | times[0].dwLowDateTime) / 1e7 - 11644473600
+
+		# Windows hands out pids again soon: one started after the pid file was saved is someone else's
+		return created <= written + 1
+	finally:
+		_ = kernel32.CloseHandle(handle)
 
 
 def write_pid(pid: int, settings: Settings, watched: list[str], started: str = "") -> None:
@@ -114,6 +159,10 @@ def write_pid(pid: int, settings: Settings, watched: list[str], started: str = "
 
 
 def find_stray_daemons() -> list[int]:
+	# ponytail: no pgrep on Windows, so only the daemon in the pid file is found there
+	if sys.platform == "win32":
+		return []
+
 	try:
 		result = subprocess.run(
 			[
@@ -170,15 +219,24 @@ def start(settings: Settings | None = None) -> int:
 		print(f"[ERROR] could not open the log file: {error}")
 		return 1
 
+	# A frozen build is itself the command
+	command = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, "-u", "-m", "tracker"]
+
+	if sys.platform == "win32":
+		# A hidden console of its own: detached, a launcher's child would open a console window
+		detach: dict[str, Any] = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP}
+	else:
+		detach = {"start_new_session": True}
+
 	try:
 		with log:
 			process = subprocess.Popen(
-				[sys.executable, "-u", "-m", "tracker", "daemon", "run"],
+				[*command, "daemon", "run"],
 				cwd=str(paths.working_dir()),
 				stdin=subprocess.DEVNULL,
 				stdout=log,
 				stderr=subprocess.STDOUT,
-				start_new_session=True,
+				**detach,
 			)
 	except OSError as error:
 		print(f"[ERROR] could not start the daemon: {error}")
@@ -196,6 +254,12 @@ def _terminate(pids: list[int]) -> int:
 	stopped = 0
 
 	for pid in pids:
+		if sys.platform == "win32":
+			# venv and frozen builds run the daemon as a child of a launcher: /T ends both
+			result = subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, check=False)
+			stopped += result.returncode == 0
+			continue
+
 		try:
 			os.kill(pid, signal.SIGTERM)
 			stopped += 1
@@ -601,6 +665,10 @@ def run(settings: Settings | None = None) -> int:
 		print("[ERROR] no daemon paths configured")
 		print(f"add them under [daemon] in {settings.path}")
 		return 1
+
+	# The log is a file: without this a frozen build, which has no -u, holds lines back
+	if isinstance(sys.stdout, io.TextIOWrapper):
+		sys.stdout.reconfigure(line_buffering=True)
 
 	stamp = _stamp(settings.path)
 	started_at = time.strftime("%Y-%m-%d %H:%M:%S")

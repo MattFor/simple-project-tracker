@@ -1,9 +1,10 @@
 import contextlib
-import fcntl
+import errno
+import sys
 import time
 from collections.abc import Callable, Generator
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import IO, Any, TypeVar
 
 from tracker.config import paths
 from tracker.config.settings import Settings
@@ -69,6 +70,34 @@ def read(path: Path, prepare: Callable[[Any], T], what: str) -> T:
 	return prepare(data)
 
 
+def _lock(handle: IO[bytes], stack: contextlib.ExitStack) -> None:
+	if sys.platform == "win32":
+		import msvcrt
+
+		_ = handle.seek(0)
+
+		while True:
+			try:
+				msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+				break
+			except OSError as error:
+				# LK_LOCK gives up after 10 seconds; flock would wait on
+				if error.errno != errno.EDEADLOCK:
+					raise
+
+		def unlock() -> None:
+			with contextlib.suppress(OSError):
+				_ = handle.seek(0)
+				msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+
+		# Windows frees a lock left at close only when it gets round to it
+		_ = stack.callback(unlock)
+	else:
+		import fcntl
+
+		fcntl.flock(handle, fcntl.LOCK_EX)
+
+
 @contextlib.contextmanager
 def locked(*files: Path) -> Generator[None]:
 	"""Lets one process at a time load, change and save these databases. Take them in this order."""
@@ -76,8 +105,7 @@ def locked(*files: Path) -> Generator[None]:
 	with contextlib.ExitStack() as stack:
 		for file in files:
 			try:
-				lock = stack.enter_context(open(file.with_name(f"{file.name}.lock"), "ab"))
-				fcntl.flock(lock, fcntl.LOCK_EX)
+				_lock(stack.enter_context(open(file.with_name(f"{file.name}.lock"), "ab")), stack)
 			except OSError:
 				# Android's shared storage has no flock, and a folder not made yet holds nothing to guard
 				continue

@@ -80,7 +80,8 @@ def git_output(path: str, *arguments: str) -> str | None:
 		result = subprocess.run(
 			["git", "--no-optional-locks", *options, "-C", path, *arguments],
 			capture_output=True,
-			text=True,
+			encoding="utf-8",
+			errors="replace",
 			timeout=GIT_TIMEOUT,
 			check=False,
 		)

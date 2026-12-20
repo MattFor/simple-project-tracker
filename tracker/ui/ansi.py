@@ -206,4 +206,30 @@ def configure(setting: bool = True, stream: IO[str] | None = None) -> None:
 	except (AttributeError, ValueError):
 		interactive = False
 
-	C.set_enabled(bool(setting) and interactive)
+	C.set_enabled(bool(setting) and interactive and _escapes_work(output))
+
+
+def _escapes_work(output: IO[str]) -> bool:
+	"""Windows consoles show colour codes only once asked to."""
+	if sys.platform != "win32":
+		return True
+
+	import ctypes
+	import msvcrt
+	from ctypes import wintypes
+
+	kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+	kernel32.GetConsoleMode.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+	kernel32.SetConsoleMode.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+
+	try:
+		handle = msvcrt.get_osfhandle(output.fileno())
+	except (OSError, ValueError):
+		return False
+
+	mode = wintypes.DWORD()
+
+	if not kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+		return False
+
+	return bool(kernel32.SetConsoleMode(handle, mode.value | 0x0004))  # ENABLE_VIRTUAL_TERMINAL_PROCESSING

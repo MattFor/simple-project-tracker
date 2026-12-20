@@ -1,5 +1,6 @@
 import os
 import shutil
+import sys
 from pathlib import Path
 
 from tests.helpers import make_settings
@@ -160,6 +161,10 @@ def test_the_stray_hunt_only_looks_at_this_user():
 	import subprocess
 
 	from tracker.core.daemon import find_stray_daemons
+
+	if sys.platform == "win32":
+		assert find_stray_daemons() == []  # no pgrep there
+		return
 
 	calls: list[list[str]] = []
 

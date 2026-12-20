@@ -15,6 +15,8 @@ ROOTS_NAME = "roots.toml"
 
 ENVIRONMENT_PREFIX = "TRACKER_ROOT_"
 
+SEPARATORS = os.sep + "/"
+
 Roots = list[tuple[str, str]]
 
 
@@ -69,7 +71,7 @@ def roots(settings: Settings | None = None) -> Roots:
 		if not name or "/" in name or ":" in name:
 			continue
 
-		local = str(paths.resolve(value)).rstrip("/")
+		local = str(paths.resolve(value)).rstrip(SEPARATORS)
 
 		if local:
 			found.append((name, local))
@@ -89,11 +91,15 @@ def enabled(settings: Settings | None = None) -> bool:
 
 
 def _under(path: str, root: str) -> str | None:
-	if path == root:
+	# normcase keeps the length; on Windows it makes either slash and any case match
+	local, base = os.path.normcase(path), os.path.normcase(root)
+
+	if local == base:
 		return ""
 
-	if path.startswith(f"{root}/"):
-		return path[len(root) + 1 :]
+	if local.startswith(base + os.sep):
+		# Stored with / so a database synced to another system still reads
+		return path[len(root) + 1 :].replace(os.sep, "/")
 
 	return None
 
@@ -102,7 +108,7 @@ def contract(path: str, known: Roots | None = None) -> str:
 	if not path or portable(path):
 		return path
 
-	local = path.rstrip("/") or path
+	local = path.rstrip(SEPARATORS) or path
 
 	for name, root in roots() if known is None else known:
 		rest = _under(local, root)
@@ -110,7 +116,7 @@ def contract(path: str, known: Roots | None = None) -> str:
 		if rest is not None:
 			return f"{PREFIX}{name}/{rest}" if rest else f"{PREFIX}{name}"
 
-	home = str(Path.home()).rstrip("/")
+	home = str(Path.home()).rstrip(SEPARATORS)
 	rest = _under(local, home) if home else None
 
 	if rest is not None:

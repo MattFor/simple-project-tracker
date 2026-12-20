@@ -1,3 +1,4 @@
+import io
 import sys
 from typing import Any
 
@@ -364,7 +365,29 @@ def extract_flags(args: list[str]) -> tuple[list[str], dict[str, Any]]:
 	return remaining, flags
 
 
+def _pipe_like_the_console() -> None:
+	"""A pipe on Windows gets the ANSI code page, but PowerShell and cmd read it in the console's."""
+	if sys.platform != "win32":
+		return
+
+	import ctypes
+
+	page = ctypes.windll.kernel32.GetConsoleOutputCP()
+
+	for stream in (sys.stdout, sys.stderr):
+		if not isinstance(stream, io.TextIOWrapper) or stream.isatty():
+			continue
+
+		try:
+			stream.reconfigure(encoding=f"cp{page}" if page else None, errors="replace")
+		except LookupError:
+			stream.reconfigure(errors="replace")
+
+
 def main(argv: list[str] | None = None) -> int:
+	if sys.platform == "win32":
+		_pipe_like_the_console()
+
 	args = list(sys.argv[1:] if argv is None else argv)
 
 	args, flags = extract_flags(args)

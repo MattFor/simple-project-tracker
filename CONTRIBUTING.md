@@ -4,7 +4,7 @@ Thanks for taking the time! Bug reports, ideas and patches are all welcome.
 
 ## Getting set up
 
-Tracker has no runtime dependencies. Python 3.11+ is all it needs.
+Tracker needs Python 3.11+ and nothing else, except `windows-curses` for the browser on Windows.
 
 ```sh
 git clone https://github.com/MattFor/simple-project-tracker
@@ -30,7 +30,7 @@ pytest                 # must be green
 python tests/run.py    # the same suite without pytest installed
 ```
 
-The CI runs the same on Linux and macOS against
+The CI runs the same on Linux, macOS and Windows against
 Python 3.11, 3.12 etc., and builds the distribution.
 
 If you want it automation:

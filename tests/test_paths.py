@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 from tests.helpers import Patcher
@@ -20,6 +21,9 @@ def pretend_installed(monkeypatch: Patcher, package: Path) -> None:
 
 
 def test_the_package_is_found_again_after_its_directory_is_renamed(tmp_path: Path, monkeypatch: Patcher):
+	if sys.platform == "win32":
+		return  # Windows refuses to rename a directory a process is using
+
 	root = tmp_path / "tracker"
 	package = source_tree(root)
 
@@ -40,6 +44,9 @@ def test_the_package_is_found_again_after_its_directory_is_renamed(tmp_path: Pat
 
 
 def test_the_package_is_found_again_from_inside_it(tmp_path: Path, monkeypatch: Patcher):
+	if sys.platform == "win32":
+		return  # Windows refuses to rename the working directory
+
 	root = tmp_path / "tracker"
 	package = source_tree(root)
 

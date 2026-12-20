@@ -1,3 +1,4 @@
+import os
 from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import datetime, timedelta
@@ -12,7 +13,7 @@ NOW = datetime(2026, 8, 24, 12, 0, 0)
 
 @contextmanager
 def zoxide(scores: dict[str, float]) -> Generator[None]:
-	scoring._cache["scores"] = scores
+	scoring._cache["scores"] = {os.path.normpath(path): score for path, score in scores.items()}
 
 	try:
 		yield

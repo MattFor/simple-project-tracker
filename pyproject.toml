@@ -22,6 +22,7 @@ classifiers = [
   "Natural Language :: English",
   "Operating System :: POSIX :: Linux",
   "Operating System :: MacOS :: MacOS X",
+  "Operating System :: Microsoft :: Windows",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
@@ -33,7 +34,8 @@ classifiers = [
   "Typing :: Typed",
 ]
 
-dependencies = []
+# Windows' Python has no curses; elsewhere the standard library is enough
+dependencies = ["windows-curses; sys_platform == 'win32'"]
 
 [project.urls]
 Homepage = "https://github.com/MattFor/simple-project-tracker"

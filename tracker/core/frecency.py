@@ -32,7 +32,8 @@ def read_zoxide() -> dict[str, float]:
 		result = subprocess.run(
 			["zoxide", "query", "--list", "--score"],
 			capture_output=True,
-			text=True,
+			encoding="utf-8",
+			errors="replace",
 			timeout=ZOXIDE_TIMEOUT,
 			check=False,
 		)

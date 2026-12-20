@@ -10,7 +10,8 @@ from tracker.util.files import read_json, save_json
 
 
 def with_roots(path: Path, **named: str) -> None:
-	lines = [f'{name} = "{value}"' for name, value in named.items()]
+	# Literal strings: a Windows path's backslashes are not escapes
+	lines = [f"{name} = '{value}'" for name, value in named.items()]
 
 	_ = path.write_text("[roots]\n" + "\n".join(lines), encoding="utf-8")
 
@@ -69,11 +70,11 @@ def test_a_path_outside_every_root_stays_absolute(tmp_path: Path):
 def test_the_environment_names_a_root_of_its_own(tmp_path: Path):
 	only_home(tmp_path)
 
-	os.environ["TRACKER_ROOT_MEDIA"] = "/archives/media"
+	os.environ["TRACKER_ROOT_MEDIA"] = str(tmp_path / "media")
 
 	known = portable.roots(make_settings())
 
-	assert portable.contract("/archives/media/photos", known) == "@media/photos"
+	assert portable.contract(str(tmp_path / "media" / "photos"), known) == "@media/photos"
 
 
 def test_the_database_is_written_portable_and_read_back_local(tmp_path: Path):

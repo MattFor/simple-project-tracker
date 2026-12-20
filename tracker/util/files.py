@@ -2,6 +2,8 @@ import contextlib
 import json
 import os
 import pickle
+import sys
+import time
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -24,7 +26,7 @@ def atomic_write(path: Path, payload: bytes) -> bool:
 			f.flush()
 			os.fsync(f.fileno())
 
-		os.replace(temporary, path)
+		_replace(temporary, path)
 
 		return True
 
@@ -34,6 +36,18 @@ def atomic_write(path: Path, payload: bytes) -> bool:
 				temporary.unlink(missing_ok=True)
 
 		return False
+
+
+def _replace(source: Path, target: Path) -> None:
+	# Windows refuses to replace a file while another process reads it, which takes milliseconds
+	for _ in range(50 if sys.platform == "win32" else 0):
+		try:
+			os.replace(source, target)
+			return
+		except PermissionError:
+			time.sleep(0.02)
+
+	os.replace(source, target)
 
 
 #

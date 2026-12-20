@@ -1,6 +1,7 @@
 import copy
 import os
 import subprocess
+import sys
 import tomllib
 from collections.abc import Iterator
 from pathlib import Path
@@ -226,10 +227,15 @@ class Settings:
 
 		editor = os.environ.get("EDITOR") or os.environ.get("VISUAL")
 
-		command = [editor, str(target)] if editor else ["xdg-open", str(target)]
+		opener = "open" if sys.platform == "darwin" else "xdg-open"
 
 		try:
-			_ = subprocess.run(command, check=False)
+			if editor:
+				_ = subprocess.run([editor, str(target)], check=False)
+			elif sys.platform == "win32":
+				os.startfile(target)
+			else:
+				_ = subprocess.run([opener, str(target)], check=False)
 		except (OSError, subprocess.SubprocessError) as error:
 			print(f"[ERROR] could not open an editor: {error}")
 			print(f"the settings file is at {target}")

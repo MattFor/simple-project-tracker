@@ -1,4 +1,5 @@
 import curses
+import os
 from pathlib import Path
 
 import pytest
@@ -29,13 +30,14 @@ WHEN = "2026-01-01 10:00:00"
 
 
 def tree(*entries: tuple[str, str]):
-	projects = make_projects(*((path, status, WHEN, "") for path, status in entries))
+	# Written with /, run with this system's separator
+	projects = make_projects(*((os.path.normpath(path), status, WHEN, "") for path, status in entries))
 
-	return build_tree(list(projects.items()), ["/work"])
+	return build_tree(list(projects.items()), [os.path.normpath("/work")])
 
 
 def labels(rows: list[Row]) -> list[str]:
-	return ["  " * depth + node.name for depth, node in rows]
+	return ["  " * depth + node.name.replace(os.sep, "/") for depth, node in rows]
 
 
 def test_projects_hang_under_their_folders_and_strays_go_elsewhere():
@@ -66,7 +68,7 @@ def test_a_collapsed_folder_hides_its_projects_but_keeps_counting_them():
 		("/work/projects/c++/hprint", "done"),
 	)
 
-	rows = flatten(nodes, {"/work/projects"})
+	rows = flatten(nodes, {os.path.normpath("/work/projects")})
 
 	assert labels(rows) == ["/work", "  projects"]
 	assert rows[1][1].count() == 2
