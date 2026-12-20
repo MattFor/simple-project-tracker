@@ -190,6 +190,24 @@ if [[ "${MODE}" == "system" ]]; then
     cp -r "${PROJECT_DIR}/tracker" "${LIB_DIR}/tracker"
     find "${LIB_DIR}" -name '__pycache__' -type d -prune -exec rm -rf {} +
 
+    # Package metadata, so `tracker version` can name what is installed
+    "${PYTHON_BIN}" - "${PROJECT_DIR}/pyproject.toml" "${LIB_DIR}" <<'PY'
+import sys
+import tomllib
+from pathlib import Path
+
+with open(sys.argv[1], "rb") as file:
+    project = tomllib.load(file)["project"]
+
+author = project["authors"][0]
+info = Path(sys.argv[2]) / f"{project['name'].replace('-', '_')}-{project['version']}.dist-info"
+info.mkdir()
+
+metadata = f"Metadata-Version: 2.1\nName: {project['name']}\nVersion: {project['version']}\n"
+_ = (info / "METADATA").write_text(f"{metadata}Author-email: {author['name']} <{author['email']}>\n")
+_ = (info / "top_level.txt").write_text("tracker\n")
+PY
+
     cat >"${TRACKER_BIN}" <<EOF
 #!/bin/sh
 

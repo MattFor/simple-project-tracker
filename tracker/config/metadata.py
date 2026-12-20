@@ -8,10 +8,12 @@ NAME = "!unknown!"
 VERSION = "!unknown!"
 AUTHOR = "!unknown!"
 
+PACKAGE = __name__.partition(".")[0]
+
 
 def _distribution() -> str:
 	try:
-		installed = importlib_metadata.packages_distributions().get(NAME, [])
+		installed = importlib_metadata.packages_distributions().get(PACKAGE, [])
 	except Exception:
 		return NAME
 
@@ -24,15 +26,16 @@ def _installed() -> dict[str, str]:
 	except importlib_metadata.PackageNotFoundError:
 		return {}
 
-	author = distribution["Author"] or ""
+	# Python 3.14 raises KeyError for a missing field, so .get
+	author = distribution.get("Author") or ""
 
 	if not author:
-		contact = distribution["Author-email"] or ""
+		contact = distribution.get("Author-email") or ""
 		author = contact.split("<")[0].strip().strip('"') or AUTHOR
 
 	return {
-		"name": distribution["Name"] or NAME,
-		"version": distribution["Version"] or VERSION,
+		"name": distribution.get("Name") or NAME,
+		"version": distribution.get("Version") or VERSION,
 		"author": author,
 	}
 

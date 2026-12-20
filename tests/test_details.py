@@ -2,7 +2,7 @@ import io
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from tests.helpers import make_projects, make_settings
+from tests.helpers import Patcher, make_projects, make_settings
 from tracker.config.metadata import Metadata
 from tracker.core.models import Project, archive
 from tracker.ui.details import print_details
@@ -102,6 +102,38 @@ def test_the_metadata_falls_back_to_the_source_tree():
 	assert project.name
 	assert project.version
 	assert project.author
+
+
+def test_an_installed_copy_finds_its_distribution(monkeypatch: Patcher):
+	import importlib.metadata
+
+	from tracker.config import metadata
+
+	def distributions() -> dict[str, list[str]]:
+		return {"tracker": ["simple-project-tracker"]}
+
+	monkeypatch.setattr(importlib.metadata, "packages_distributions", distributions)
+
+	assert metadata._distribution() == "simple-project-tracker"
+
+
+def test_metadata_without_an_author_field_still_names_the_author(monkeypatch: Patcher):
+	import email.message
+	import importlib.metadata
+
+	from tracker.config import metadata
+
+	found = email.message.Message()
+	found["Name"] = "simple-project-tracker"
+	found["Version"] = "9.9.9"
+	found["Author-email"] = "MattFor <mattfor@example.com>"
+
+	def lookup(_: str) -> email.message.Message:
+		return found
+
+	monkeypatch.setattr(importlib.metadata, "metadata", lookup)
+
+	assert metadata._installed() == {"name": "simple-project-tracker", "version": "9.9.9", "author": "MattFor"}
 
 
 def test_every_branch_is_listed_only_when_asked_for(tmp_path: Path):
