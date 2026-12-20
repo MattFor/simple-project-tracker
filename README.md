@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/MattFor/simple-project-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/MattFor/simple-project-tracker/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/simple-project-tracker)](https://pypi.org/project/simple-project-tracker/)
+[![Scoop](https://img.shields.io/scoop/v/simple-project-tracker?bucket=https%3A%2F%2Fgithub.com%2FMattFor%2Fscoop-bucket)](https://github.com/MattFor/scoop-bucket)
+[![Release](https://img.shields.io/github/v/release/MattFor/simple-project-tracker)](https://github.com/MattFor/simple-project-tracker/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A simple, but very customisable tracker to keep track of your projects, their states and
