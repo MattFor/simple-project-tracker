@@ -47,3 +47,14 @@ def plain_output() -> Iterator[None]:
 
 
 _ = os.environ.setdefault("TRACKER_VIEW", os.path.join(os.path.realpath(tempfile.mkdtemp()), "view.json"))
+
+# Packagers run the tests as themselves: keep their own settings and databases out of reach
+_SANDBOX = Path(tempfile.mkdtemp()).resolve()
+_ = (_SANDBOX / "settings.toml").write_text("", encoding="utf-8")
+
+for _name, _file in (
+	("TRACKER_SETTINGS", "settings.toml"),
+	("TRACKER_DATA", "data.json"),
+	("TRACKER_TODOS", "todos.json"),
+):
+	_ = os.environ.setdefault(_name, str(_SANDBOX / _file))

@@ -17,6 +17,17 @@ sys.path.insert(0, str(ROOT))
 
 os.environ["TRACKER_VIEW"] = str(Path(tempfile.mkdtemp()).resolve() / "view.json")
 
+# Keep the settings and databases of whoever runs this out of reach
+_SANDBOX = Path(tempfile.mkdtemp()).resolve()
+_ = (_SANDBOX / "settings.toml").write_text("", encoding="utf-8")
+
+for _name, _file in (
+	("TRACKER_SETTINGS", "settings.toml"),
+	("TRACKER_DATA", "data.json"),
+	("TRACKER_TODOS", "todos.json"),
+):
+	_ = os.environ.setdefault(_name, str(_SANDBOX / _file))
+
 
 class Patch:
 	def __init__(self) -> None:
