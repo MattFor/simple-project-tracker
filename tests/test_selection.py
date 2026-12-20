@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-from tests.helpers import SAMPLE, make_projects, make_settings
+from tests.helpers import SAMPLE, Patcher, make_projects, make_settings
 from tracker.core.models import Projects, get_id, new_project, normalise
 from tracker.core.selection import (
 	filter_projects,
@@ -181,9 +181,12 @@ def test_a_number_falls_back_to_the_project_name():
 	assert names(select_projects(projects, settings, ["2024"])) == ["2024"]
 
 
-def test_a_path_on_disk_is_resolved(tmp_path: Path):
+def test_a_path_on_disk_is_resolved(tmp_path: Path, monkeypatch: Patcher):
 	project = tmp_path / "alpha"
 	project.mkdir()
+
+	# A relative path cannot cross Windows drives, and CI keeps the checkout and temp on different ones
+	monkeypatch.chdir(tmp_path)
 
 	path = str(project.resolve())
 
