@@ -146,7 +146,7 @@ the projects it names.
 | `t:12`      | The temporary ID, `tid:`, `@12` and `:12` too             |
 | `3-7`,`5+3` | A range, either direction, or a project and the next few  |
 | `s:blocked` | Every project with that status, `st:` and `status:` too   |
-| `name`      | Exact or partial name, or a path, tab completion included |
+| `name`      | Exact or partial name, or a path; Tab completes it        |
 | `all`       | Every tracked project limits and display filters off      |
 
 A temporary ID is the index of the latest output.
