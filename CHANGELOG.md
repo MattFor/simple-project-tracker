@@ -1,11 +1,27 @@
 # Changelog
 
-## [Unreleased]
+## [1.5.0] - 02:12 CET 20-12-2026
+
+### Added
+
+- Tracker runs on Windows: the commands, the daemon and the browser. Each release has a
+  Windows build, `simple-project-tracker-windows-x64.zip`, with `tracker.exe` and `t.exe` and no
+  Python needed. Scoop installs it: `scoop bucket add mattfor https://github.com/MattFor/scoop-bucket`,
+  then `scoop install simple-project-tracker`. Installed from PyPI, the browser brings
+  `windows-curses` along on Windows only.
+- Each release has a `.deb` and an `.rpm` too, and Homebrew installs it on macOS and Linux:
+  `brew install MattFor/tap/simple-project-tracker`.
 
 ### Fixed
 
 - `t check` and the browser counted an unstaged change as staged when it was the first file in
   `git status`.
+- `tracker version` said `!unknown!` in every installed copy, from PyPI or from `install.sh`. It
+  now names the installed version.
+- `t settings edit` with no `$EDITOR` ran `xdg-open`, which macOS does not have. It uses `open`
+  there now.
+- The tests could read the settings and the database of whoever ran them, which matters when a
+  package build runs them. They now use their own.
 
 ## [1.4.4] - 00:06 CET 06-12-2026
 
@@ -153,6 +169,7 @@ First release! Scanning, the database, statuses and notes, selection by ID, TID,
 path, range or status, list filters, the row format, relative times, the daemon, shell
 completion, the settings file and the man page.
 
+[1.5.0]: https://github.com/MattFor/simple-project-tracker/releases/tag/v1.5.0
 [1.4.4]: https://github.com/MattFor/simple-project-tracker/releases/tag/v1.4.4
 [1.4.3]: https://github.com/MattFor/simple-project-tracker/releases/tag/v1.4.3
 [1.4.2]: https://github.com/MattFor/simple-project-tracker/releases/tag/v1.4.2
