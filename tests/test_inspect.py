@@ -167,3 +167,26 @@ def test_git_state_still_shows_outside_synced_folders_with_no_program_run(tmp_pa
 	assert info is not None and info.commits == 1
 	assert "Git" in details(repo)
 	assert not marker.exists()
+
+
+def test_an_unstaged_change_in_the_first_file_is_not_counted_as_staged(tmp_path: Path):
+	if not shutil.which("git"):
+		pytest.skip("no git")
+
+	repo = tmp_path / "repo"
+	repo.mkdir()
+	git(repo, "init", "-q")
+	_ = (repo / "a.txt").write_text("one\n", encoding="utf-8")
+	_ = (repo / "b.txt").write_text("one\n", encoding="utf-8")
+	git(repo, "add", ".")
+	git(repo, "commit", "-q", "-m", "first")
+	_ = (repo / "a.txt").write_text("two\n", encoding="utf-8")
+	_ = (repo / "b.txt").write_text("two\n", encoding="utf-8")
+	git(repo, "add", "b.txt")
+	_ = (repo / "c.txt").write_text("new\n", encoding="utf-8")
+
+	git_info.cache_clear()
+	info = git_info(str(repo))
+
+	assert info is not None
+	assert (info.staged, info.modified, info.untracked) == (1, 1, 1)

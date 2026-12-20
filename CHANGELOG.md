@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- `t check` and the browser counted an unstaged change as staged when it was the first file in
+  `git status`.
+
 ## [1.4.4] - 00:06 CET 06-12-2026
 
 ### Fixed

@@ -134,18 +134,22 @@ def git_info(path: str) -> GitInfo | None:
 	if count and count.isdigit():
 		info.commits = int(count)
 
-	status = git_output(path, "status", "--porcelain")
+	# v2 marks a clean column with ".", so the strip in git_output cannot shift the first line
+	status = git_output(path, "status", "--porcelain=v2")
 
 	if status:
 		for line in status.splitlines():
-			if line.startswith("??"):
+			if line.startswith("?"):
 				info.untracked += 1
 				continue
 
-			if line[:1].strip():
+			if line[:1] not in ("1", "2", "u"):
+				continue
+
+			if line[2:3] != ".":
 				info.staged += 1
 
-			if line[1:2].strip():
+			if line[3:4] != ".":
 				info.modified += 1
 
 	return info
