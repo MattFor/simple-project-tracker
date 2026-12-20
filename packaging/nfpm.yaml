@@ -1,0 +1,47 @@
+# The .deb and .rpm of each release. Run nfpm inside the folder `./install.sh --prefix /usr --destdir DIR` filled
+name: simple-project-tracker
+arch: all
+platform: linux
+version: ${VERSION}
+section: utils
+maintainer: MattFor <mattfor@relaxy.xyz>
+description: Command-line tracker for your projects, their status and notes, with a todo list
+homepage: https://github.com/MattFor/simple-project-tracker
+license: MIT
+
+depends:
+  - python3 (>= 3.11)
+recommends:
+  - git
+
+overrides:
+  rpm:
+    depends:
+      - python3 >= 3.11
+
+# Links one by one, and nfpm run inside the stage: it resolves a link target against the working directory
+contents:
+  - src: usr/lib/tracker/
+    dst: /usr/lib/tracker/
+    type: tree
+  - src: usr/bin/tracker
+    dst: /usr/bin/tracker
+    file_info:
+      mode: 0755
+  - src: tracker
+    dst: /usr/bin/t
+    type: symlink
+  - src: usr/share/man/man1/tracker.1.gz
+    dst: /usr/share/man/man1/tracker.1.gz
+  - src: tracker.1.gz
+    dst: /usr/share/man/man1/t.1.gz
+    type: symlink
+  - src: usr/share/bash-completion/completions/tracker
+    dst: /usr/share/bash-completion/completions/tracker
+  - src: tracker
+    dst: /usr/share/bash-completion/completions/t
+    type: symlink
+  - src: usr/share/fish/vendor_completions.d/tracker.fish
+    dst: /usr/share/fish/vendor_completions.d/tracker.fish
+  - src: usr/share/licenses/tracker/LICENSE
+    dst: /usr/share/licenses/tracker/LICENSE

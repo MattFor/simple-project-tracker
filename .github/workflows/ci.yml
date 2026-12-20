@@ -51,6 +51,8 @@ jobs:
         include:
           - os: macos-15
             python-version: '3.14'
+          - os: windows-2025
+            python-version: '3.14'
     steps:
       - uses: actions/checkout@v7
 
@@ -69,6 +71,7 @@ jobs:
         run: python tests/run.py
 
       - name: Smoke test the installed command
+        shell: bash
         run: |
           tracker version
           tracker help > /dev/null
@@ -102,3 +105,85 @@ jobs:
         with:
           name: dist
           path: dist/*
+
+  windows:
+    name: Windows build
+    runs-on: windows-2025
+    needs: [lint, test]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+          cache: pip
+
+      # One folder, not one file: it starts faster and antivirus flags it less
+      - name: Build
+        run: |
+          python -m pip install . pyinstaller==6.22.3
+          python -m PyInstaller --noconfirm --onedir --console --name tracker --copy-metadata simple-project-tracker --collect-data tracker main.py
+          Copy-Item dist/tracker/tracker.exe dist/tracker/t.exe
+
+      - name: Smoke test the build
+        env:
+          TRACKER_DATA: ${{ runner.temp }}\data.json
+          TRACKER_TODOS: ${{ runner.temp }}\todos.json
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $version = python -c "import importlib.metadata as m; print(m.version('simple-project-tracker'))"
+          $said = dist/tracker/t.exe version
+          if ($said -notmatch [regex]::Escape($version)) { throw "version says '$said', expected $version" }
+          dist/tracker/tracker.exe todo add "smoke test"
+          dist/tracker/tracker.exe stats
+
+      - name: Zip
+        run: Compress-Archive -Path dist/tracker/* -DestinationPath simple-project-tracker-windows-x64.zip
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: simple-project-tracker-windows-x64.zip
+
+  linux:
+    name: Linux packages
+    runs-on: ubuntu-24.04
+    needs: [lint, test]
+    steps:
+      - uses: actions/checkout@v7
+
+      # The system python3, so the launcher points at a path every distribution has
+      - name: Stage
+        run: |
+          ./install.sh --prefix /usr --destdir stage
+          grep -q '^exec "/usr/bin/python3" ' stage/usr/bin/tracker
+
+      - name: nfpm
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLO --retry 5 --retry-all-errors https://github.com/goreleaser/nfpm/releases/download/v2.49.2/nfpm_2.49.2_Linux_x86_64.tar.gz
+          echo "494554fc9105c0bcea5c5e8e6cb9b4ac155ff5b22f27501c9e9e8d8803ca1c15  nfpm_2.49.2_Linux_x86_64.tar.gz" | sha256sum -c
+          tar -xzf nfpm_2.49.2_Linux_x86_64.tar.gz nfpm
+
+      - name: Build
+        working-directory: stage
+        run: |
+          VERSION="$(sed -n '/^\[project\]/,/^\[/ s/^version *= *"\(.*\)"/\1/p' ../pyproject.toml)"
+          export VERSION
+          mkdir ../packages
+          for format in deb rpm; do "$RUNNER_TEMP/nfpm" package -f ../packaging/nfpm.yaml -p "$format" -t ../packages/; done
+
+      - name: Smoke test the .deb
+        env:
+          TRACKER_DATA: ${{ runner.temp }}/data.json
+          TRACKER_TODOS: ${{ runner.temp }}/todos.json
+        run: |
+          sudo apt-get install -y -qq ./packages/*.deb
+          t version | grep -F "$(sed -n '/^\[project\]/,/^\[/ s/^version *= *"\(.*\)"/\1/p' pyproject.toml)"
+          tracker todo add "smoke test"
+          test -L /usr/bin/t && test -f /usr/share/man/man1/tracker.1.gz
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: packages/*

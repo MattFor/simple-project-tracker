@@ -1,0 +1,40 @@
+# Maintainer: MattFor <mattfor@relaxy.xyz>
+
+pkgname=simple-project-tracker
+pkgver=1.4.4
+pkgrel=1
+pkgdesc="Command-line tracker for your projects, their status and notes, with a todo list"
+arch=('any')
+url="https://github.com/MattFor/simple-project-tracker"
+license=('MIT')
+depends=('python')
+optdepends=('git: branch, commit and working tree details')
+makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
+checkdepends=('python-pytest')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+	cd "$pkgname-$pkgver"
+	python -m build --wheel --no-isolation
+}
+
+check() {
+	cd "$pkgname-$pkgver"
+	python -m pytest
+}
+
+package() {
+	cd "$pkgname-$pkgver"
+
+	python -m installer --destdir="$pkgdir" dist/*.whl
+
+	install -Dm644 man/tracker.1 "$pkgdir/usr/share/man/man1/tracker.1"
+	ln -s tracker.1 "$pkgdir/usr/share/man/man1/t.1"
+
+	install -Dm644 tracker/share/completion.bash "$pkgdir/usr/share/bash-completion/completions/tracker"
+	ln -s tracker "$pkgdir/usr/share/bash-completion/completions/t"
+	install -Dm644 tracker/share/completion.fish "$pkgdir/usr/share/fish/vendor_completions.d/tracker.fish"
+
+	install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

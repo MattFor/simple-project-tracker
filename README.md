@@ -12,6 +12,21 @@ your notes on them.
 ## Install
 
 ```sh
+pipx install simple-project-tracker               # or: uv tool install simple-project-tracker
+brew install MattFor/tap/simple-project-tracker   # macOS, Linux
+```
+
+On Windows, with [Scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add mattfor https://github.com/MattFor/scoop-bucket
+scoop install simple-project-tracker
+```
+
+The [latest release](https://github.com/MattFor/simple-project-tracker/releases/latest) also has
+a `.deb`, an `.rpm` and a Windows zip that needs no Python. From a checkout:
+
+```sh
 ./install.sh             # ~/.local
 sudo ./install.sh        # /usr/local
 ./install.sh --daemon    # also install the daemon autostart entry

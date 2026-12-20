@@ -25,6 +25,17 @@ jobs:
           name: dist
           path: dist
 
+      # Release files only: PyPI gets dist alone
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows
+          path: packages
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux
+          path: packages
+
       - name: Check the tag against the version
         # The same files and patterns as the release script; a file without a version is skipped
         run: |
@@ -43,7 +54,9 @@ jobs:
       - uses: softprops/action-gh-release@v3
         with:
           body_path: notes.md
-          files: dist/*
+          files: |
+            dist/*
+            packages/*
           prerelease: ${{ contains(github.ref_name, '-') }}
 
   pypi:
@@ -64,3 +77,11 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           skip-existing: true
+
+  packages:
+    name: Package repositories
+    needs: release
+    uses: ./.github/workflows/packages.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit

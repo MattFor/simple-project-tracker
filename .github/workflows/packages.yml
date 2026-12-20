@@ -1,0 +1,180 @@
+name: Packages
+
+# Puts a published release into package repositories. release.yml runs it after publishing; run it by hand to retry.
+# Each job runs only once its secret is set:
+#   WINGET_TOKEN         classic token with the public_repo scope; the account has a fork of microsoft/winget-pkgs
+#   AUR_SSH_PRIVATE_KEY  private half of the key on the AUR account
+#   HOMEBREW_TAP_KEY     private half of a write deploy key on MattFor/homebrew-tap
+#   SCOOP_BUCKET_KEY     private half of a write deploy key on MattFor/scoop-bucket
+#   COPR_CONFIG          the copr-cli config from https://copr.fedorainfracloud.org/api/
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, such as v1.5.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  RELEASES: https://github.com/MattFor/simple-project-tracker/releases
+
+jobs:
+  winget:
+    name: winget
+    runs-on: ubuntu-24.04
+    env:
+      GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Komac
+        if: env.GITHUB_TOKEN != ''
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLO --retry 5 --retry-all-errors https://github.com/russellbanks/Komac/releases/download/v2.17.2/komac-2.17.2-x86_64-unknown-linux-gnu.tar.gz
+          echo "b03b020eec98acfb0b53e284a6e21815b884be33de6785b97e7a120f0e748966  komac-2.17.2-x86_64-unknown-linux-gnu.tar.gz" | sha256sum -c
+          tar -xzf komac-2.17.2-x86_64-unknown-linux-gnu.tar.gz komac
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      # Made from the newest version in winget-pkgs (1.5.0 went in by hand)
+      - name: Submit
+        if: env.GITHUB_TOKEN != ''
+        run: >-
+          komac update MattFor.SimpleProjectTracker --version "${TAG#v}" --submit
+          --urls "$RELEASES/download/$TAG/simple-project-tracker-windows-x64.zip"
+          --release-notes-url "$RELEASES/tag/$TAG"
+
+  aur:
+    name: AUR
+    runs-on: ubuntu-24.04
+    env:
+      KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        if: env.KEY != ''
+
+      - name: Version
+        if: env.KEY != ''
+        run: sed -i "s/^pkgver=.*/pkgver=${TAG#v}/; s/^pkgrel=.*/pkgrel=1/" packaging/aur/PKGBUILD
+
+      # Sets sha256sums from the release's source, writes .SRCINFO and pushes; the first push makes the package.
+      # Pinned to a commit (v4.2.0): it gets the AUR key.
+      - uses: KSXGitHub/github-actions-deploy-aur@084b0d9b15415bf9cdb65d44dad1efe37a354050
+        if: env.KEY != ''
+        with:
+          pkgname: simple-project-tracker
+          pkgbuild: packaging/aur/PKGBUILD
+          updpkgsums: true
+          commit_username: MattFor
+          commit_email: MattFor@users.noreply.github.com
+          ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          commit_message: Simple Project Tracker ${{ inputs.tag }}
+
+  homebrew:
+    name: Homebrew tap
+    runs-on: ubuntu-24.04
+    env:
+      KEY: ${{ secrets.HOMEBREW_TAP_KEY }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        if: env.KEY != ''
+
+      - uses: actions/checkout@v7
+        if: env.KEY != ''
+        with:
+          repository: MattFor/homebrew-tap
+          ssh-key: ${{ secrets.HOMEBREW_TAP_KEY }}
+          path: tap
+
+      - name: Formula
+        if: env.KEY != ''
+        run: |
+          sum="$(curl -fsSL --retry 5 --retry-all-errors "https://github.com/MattFor/simple-project-tracker/archive/refs/tags/$TAG.tar.gz" | sha256sum | cut -d' ' -f1)"
+          mkdir -p tap/Formula
+          sed -e '1d' -e "s/@VERSION@/${TAG#v}/" -e "s/@SHA256@/$sum/" packaging/homebrew/simple-project-tracker.rb > tap/Formula/simple-project-tracker.rb
+
+      - name: Push
+        if: env.KEY != ''
+        working-directory: tap
+        run: |
+          git config user.name MattFor
+          git config user.email MattFor@users.noreply.github.com
+          git add Formula
+          git diff --cached --quiet || { git commit -m "simple-project-tracker ${TAG#v}" && git push; }
+
+  scoop:
+    name: Scoop bucket
+    runs-on: ubuntu-24.04
+    env:
+      KEY: ${{ secrets.SCOOP_BUCKET_KEY }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        if: env.KEY != ''
+
+      - uses: actions/checkout@v7
+        if: env.KEY != ''
+        with:
+          repository: MattFor/scoop-bucket
+          ssh-key: ${{ secrets.SCOOP_BUCKET_KEY }}
+          path: bucket
+
+      - name: Manifest
+        if: env.KEY != ''
+        run: |
+          sum="$(curl -fsSL --retry 5 --retry-all-errors "$RELEASES/download/$TAG/simple-project-tracker-windows-x64.zip" | sha256sum | cut -d' ' -f1)"
+          mkdir -p bucket/bucket
+          sed -e "s/@VERSION@/${TAG#v}/g" -e "s/@SHA256@/$sum/" packaging/scoop/simple-project-tracker.json > bucket/bucket/simple-project-tracker.json
+
+      - name: Push
+        if: env.KEY != ''
+        working-directory: bucket
+        run: |
+          git config user.name MattFor
+          git config user.email MattFor@users.noreply.github.com
+          git add bucket
+          git diff --cached --quiet || { git commit -m "simple-project-tracker ${TAG#v}" && git push; }
+
+  copr:
+    name: COPR
+    runs-on: ubuntu-24.04
+    container: fedora:latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      CONFIG: ${{ secrets.COPR_CONFIG }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        if: env.CONFIG != ''
+
+      - name: Source package
+        if: env.CONFIG != ''
+        run: |
+          dnf install -y -q rpm-build rpmdevtools copr-cli
+          spec=packaging/fedora/simple-project-tracker.spec
+          sed -i "s/^Version: .*/Version:        ${TAG#v}/" "$spec"
+          spectool -g -C . "$spec"
+          rpmbuild -bs "$spec" --define "_sourcedir $PWD" --define "_srcrpmdir $PWD"
+
+      - name: Build
+        if: env.CONFIG != ''
+        run: |
+          mkdir -p ~/.config
+          printf '%s\n' "$CONFIG" > ~/.config/copr
+          chroots=()
+          for chroot in $(copr-cli list-chroots | grep -E '^fedora-[0-9]+-(x86_64|aarch64)'); do chroots+=(--chroot "$chroot"); done
+          # The first run makes the project; later runs fail here harmlessly because it exists
+          copr-cli create simple-project-tracker "${chroots[@]}" \
+            --description "Command-line tracker for your projects, their status and notes" >/dev/null 2>&1 || true
+          copr-cli build simple-project-tracker ./*.src.rpm
