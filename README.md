@@ -7,7 +7,7 @@
 A simple, but very customisable tracker to keep track of your projects, their states and
 your notes on them.
 
-![The tracker listing eight sample projects with their status, last change and note, then setting one to done](docs/images/project-list.png)
+![Four views of the tracker on eight sample projects: the browser grouping them by folder with the details of one, t ls with statuses and notes, t check with the project's files and git state, and the todo list](docs/images/showcase.png)
 
 ## Install
 
