@@ -1,11 +1,15 @@
+import io
 import os
 import shutil
+import signal
 import sys
+import time
+from contextlib import redirect_stdout
 from pathlib import Path
 
-from tests.helpers import make_settings
+from tests.helpers import Patcher, make_settings
 from tracker.core import identity
-from tracker.core.daemon import merge_scan, update_database
+from tracker.core.daemon import merge_scan, run, update_database
 from tracker.core.discovery import find_projects
 from tracker.core.models import Project, Projects, archive, new_project
 
@@ -422,3 +426,30 @@ def test_two_daemons_on_one_database_stop_saving_once_they_agree(tmp_path: Path)
 		identity.machine_id.cache_clear()
 
 	assert (after.st_ino, after.st_mtime_ns) == (saved.st_ino, saved.st_mtime_ns)
+
+
+def test_the_daemon_outlives_a_database_it_cannot_read(tmp_path: Path, monkeypatch: Patcher):
+	database = tmp_path / "data.json"
+	database.mkdir()
+
+	os.environ["TRACKER_DATA"] = str(database)
+	os.environ["XDG_STATE_HOME"] = str(tmp_path / "state")
+
+	def stop(_: float) -> None:
+		raise KeyboardInterrupt
+
+	# The nap after the first scan
+	monkeypatch.setattr(time, "sleep", stop)
+
+	handlers = {number: signal.getsignal(number) for number in (signal.SIGTERM, signal.SIGINT)}
+	said = io.StringIO()
+
+	try:
+		with redirect_stdout(said):
+			assert run(make_settings(daemon__paths=[str(tmp_path / "code")])) == 0
+	finally:
+		for number, handler in handlers.items():
+			_ = signal.signal(number, handler)
+
+	assert "trying again on the next scan" in said.getvalue()
+	assert sorted(path.name for path in tmp_path.glob("data.json*")) == ["data.json", "data.json.lock"]

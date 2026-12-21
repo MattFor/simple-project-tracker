@@ -33,7 +33,7 @@ from tracker.core.models import (
 from tracker.core.models import (
 	archive as archive_project,
 )
-from tracker.core.storage import data_path, load_data, locked, save_data
+from tracker.core.storage import Unreadable, data_path, load_data, locked, save_data
 from tracker.ui.ansi import C
 from tracker.ui.ask import confirm
 from tracker.util.files import load_json, read_toml, save_json
@@ -706,7 +706,11 @@ def run(settings: Settings | None = None) -> int:
 			watched = _watched_paths(settings)
 			timestamp_format = settings["daemon"]["timestamp_format"]
 
-			data, result = update_database(watched, archive, settings)
+			try:
+				data, result = update_database(watched, archive, settings)
+			except Unreadable as error:
+				print(f"[{time.strftime(timestamp_format)}] {error}, trying again on the next scan")
+				data, result = {}, ScanResult()
 
 			current = (str(settings.path), str(data_path(settings)), list(watched))
 

@@ -12,6 +12,7 @@ todos.pkl.undo
 todos.pkl.corrupt-*
 
 *.pkl.migrated
+*.pkl.undo.migrated
 
 data.json
 data.json.undo

@@ -49,10 +49,17 @@ def migrate(path: Path, prepare: Callable[[Any], Any], what: str) -> None:
 			_ = old.replace(old.with_name(f"{old.name}.migrated"))
 
 
+class Unreadable(SystemExit):
+	"""A database is there but out of reach. Going on would save an empty one in its place."""
+
+
 def read(path: Path, prepare: Callable[[Any], T], what: str) -> T:
 	migrate(path, prepare, what)
 
-	data, error = read_json(path)
+	try:
+		data, error = read_json(path, strict=True)
+	except OSError as reason:
+		raise Unreadable(f"[ERROR] the {what} at {path} could not be read ({reason})") from reason
 
 	if error is not None:
 		backup = path.with_name(f"{path.name}.corrupt-{time.strftime('%Y%m%d-%H%M%S')}")

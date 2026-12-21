@@ -64,7 +64,9 @@ def save_json(path: Path, data: dict[str, Any]) -> bool:
 	return atomic_write(path, payload)
 
 
-def read_json(path: Path) -> tuple[Any, str | None]:
+def read_json(path: Path, *, strict: bool = False) -> tuple[Any, str | None]:
+	"""The contents and what is wrong with them. With strict, a file out of reach raises its OSError."""
+
 	try:
 		with open(path, encoding="utf-8") as f:
 			return json.load(f), None
@@ -73,6 +75,9 @@ def read_json(path: Path) -> tuple[Any, str | None]:
 		return None, None
 
 	except (OSError, ValueError, RecursionError) as error:
+		if strict and isinstance(error, OSError):
+			raise
+
 		return None, f"{type(error).__name__}: {error}"
 
 

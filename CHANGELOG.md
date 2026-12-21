@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- A database or todo list that could not be opened (no permission, or held by another program) was
+  taken for a damaged one: it was renamed and the next save started an empty one. It now stays as
+  it is, the command stops with an error, and the daemon tries again on its next scan.
+
 ## [1.5.0] - 02:12 CET 20-12-2026
 
 ### Added

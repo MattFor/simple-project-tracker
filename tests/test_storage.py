@@ -8,7 +8,7 @@ from typing import Any
 
 from tests.helpers import SAMPLE, make_projects, make_settings
 from tracker.core.discovery import find_projects, get_last_touched_date
-from tracker.core.storage import data_path, load_data, locked, save_data
+from tracker.core.storage import Unreadable, data_path, load_data, locked, save_data
 from tracker.core.todos import load_todos, new_todo, save_todos, todo_path
 from tracker.core.undo import restore
 from tracker.util.files import load_legacy_pkl, read_json, save_json
@@ -30,6 +30,22 @@ def test_save_and_load_round_trip(tmp_path: Path):
 	assert set(loaded) == set(projects)
 	assert loaded["/home/user/code/alpha"]["status"] == "current"
 	assert json.loads((tmp_path / "data.json").read_text(encoding="utf-8")) == projects
+
+
+def test_a_database_out_of_reach_is_left_alone(tmp_path: Path):
+	# A folder in its place cannot be read, whoever runs the tests
+	database = tmp_path / "data.json"
+	database.mkdir()
+	with_data_file(database)
+
+	try:
+		_ = load_data(make_settings())
+	except Unreadable as error:
+		assert str(database) in str(error)
+	else:
+		raise AssertionError("an unreadable database was taken for an empty one")
+
+	assert [path.name for path in tmp_path.iterdir()] == ["data.json"]
 
 
 def test_temporary_ids_are_never_written(tmp_path: Path):
