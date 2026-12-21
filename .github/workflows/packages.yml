@@ -58,7 +58,7 @@ jobs:
       KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
       TAG: ${{ inputs.tag }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.KEY != ''
 
       - name: Version
@@ -66,8 +66,8 @@ jobs:
         run: sed -i "s/^pkgver=.*/pkgver=${TAG#v}/; s/^pkgrel=.*/pkgrel=1/" packaging/aur/PKGBUILD
 
       # Sets sha256sums from the release's source, writes .SRCINFO and pushes; the first push makes the package.
-      # Pinned to a commit (v4.2.0): it gets the AUR key.
-      - uses: KSXGitHub/github-actions-deploy-aur@084b0d9b15415bf9cdb65d44dad1efe37a354050
+      # Pinned to a commit: it gets the AUR key.
+      - uses: KSXGitHub/github-actions-deploy-aur@084b0d9b15415bf9cdb65d44dad1efe37a354050 # v4.2.0
         if: env.KEY != ''
         with:
           pkgname: simple-project-tracker
@@ -85,10 +85,10 @@ jobs:
       KEY: ${{ secrets.HOMEBREW_TAP_KEY }}
       TAG: ${{ inputs.tag }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.KEY != ''
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.KEY != ''
         with:
           repository: MattFor/homebrew-tap
@@ -118,10 +118,10 @@ jobs:
       KEY: ${{ secrets.SCOOP_BUCKET_KEY }}
       TAG: ${{ inputs.tag }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.KEY != ''
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.KEY != ''
         with:
           repository: MattFor/scoop-bucket
@@ -155,7 +155,7 @@ jobs:
       CONFIG: ${{ secrets.COPR_CONFIG }}
       TAG: ${{ inputs.tag }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.CONFIG != ''
 
       - name: Source package
