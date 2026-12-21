@@ -8,7 +8,7 @@ Tracker needs Python 3.11+ and nothing else, except `windows-curses` for the bro
 
 ```sh
 git clone https://github.com/MattFor/simple-project-tracker
-cd tracker
+cd simple-project-tracker
 
 python -m venv .venv
 . .venv/bin/activate
@@ -23,11 +23,11 @@ database and the settings inside the checkout (`data.json` and `my_settings.toml
 ## Before opening a pull request
 
 ```sh
-ruff format .          # tabs, double quotes, 90 columns
+ruff format .          # tabs, double quotes, 120 columns
 ruff check .           # must be clean
 basedpyright           # must report 0 errors and 0 warnings
 pytest                 # must be green
-python tests/run.py    # the same suite without pytest installed
+python tests/run.py    # the same suite without the pytest runner (pytest must be installed)
 ```
 
 The CI runs the same on Linux, macOS and Windows against

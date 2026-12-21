@@ -9,6 +9,7 @@
   it is, the command stops with an error, and the daemon tries again on its next scan.
 - `t check` printed terminal escape codes that a cloned repository put in a commit subject, a remote
   or a package name. Control characters are now left out, in the listings too.
+- The source package on PyPI carries everything its tests need.
 
 ## [1.5.0] - 02:12 CET 20-12-2026
 
