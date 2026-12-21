@@ -190,3 +190,22 @@ def test_an_unstaged_change_in_the_first_file_is_not_counted_as_staged(tmp_path:
 
 	assert info is not None
 	assert (info.staged, info.modified, info.untracked) == (1, 1, 1)
+
+
+def test_a_repository_cannot_send_its_own_escape_codes_to_the_terminal(tmp_path: Path):
+	if not shutil.which("git"):
+		pytest.skip("no git")
+
+	repo = tmp_path / "alpha"
+	repo.mkdir()
+
+	git(repo, "init", "-q")
+	_ = (repo / "package.json").write_text('{"name": "na\\u001b]52;c;eA==\\u0007me"}', encoding="utf-8")
+	git(repo, "add", ".")
+	git(repo, "commit", "-q", "-m", "sub\x1b]52;c;eA==\x07ject")
+
+	text = details(repo)
+
+	assert "sub]52;c;eA==ject" in text
+	assert "na]52;c;eA==me" in text
+	assert "\x07" not in text and "\x1b]" not in text

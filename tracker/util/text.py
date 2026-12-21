@@ -4,6 +4,7 @@ from typing import Any
 
 _ANSI = re.compile(r"\033\[[0-9;]*m")
 _WHITESPACE = re.compile(r"\s+")
+_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
 _SEPARATORS = re.compile(r"([-_.\s]+)")
 _CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
@@ -16,6 +17,12 @@ _TRIM = "-_. "
 
 def strip_ansi(text: str) -> str:
 	return _ANSI.sub("", text)
+
+
+def printable(text: str) -> str:
+	"""Text from someone else's repository, without the bytes a terminal obeys."""
+
+	return _CONTROL.sub("", text)
 
 
 def visible_length(text: str) -> int:

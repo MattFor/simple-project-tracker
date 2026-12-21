@@ -11,6 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from tracker.util.files import load_toml
+from tracker.util.text import printable
 
 GIT_TIMEOUT = 5
 
@@ -115,7 +116,7 @@ def git_info(path: str) -> GitInfo | None:
 
 	info.branch = branch
 
-	info.remote = git_output(path, "remote", "get-url", "origin") or ""
+	info.remote = printable(git_output(path, "remote", "get-url", "origin") or "")
 
 	last = git_output(path, "log", "-1", "--format=%h%x1f%s%x1f%cI")
 
@@ -123,7 +124,7 @@ def git_info(path: str) -> GitInfo | None:
 		parts = last.split("\x1f")
 
 		if len(parts) == 3:
-			info.commit, info.subject, stamp = parts
+			info.commit, info.subject, stamp = parts[0], printable(parts[1]), parts[2]
 
 			try:
 				info.committed = datetime.fromisoformat(stamp).replace(tzinfo=None)
@@ -191,7 +192,7 @@ def git_branches(path: str, *, remote: bool = False) -> tuple[Branch, ...]:
 		except ValueError:
 			committed = None
 
-		branches.append(Branch(name, commit, subject, committed))
+		branches.append(Branch(name, commit, printable(subject), committed))
 
 	return tuple(branches)
 
@@ -207,6 +208,9 @@ class Manifest:
 	source: str
 	name: str = ""
 	version: str = ""
+
+	def __post_init__(self) -> None:
+		self.source, self.name, self.version = map(printable, (self.source, self.name, self.version))
 
 
 def _read(path: Path, limit: int = 200_000) -> str:

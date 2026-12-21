@@ -7,7 +7,7 @@ from tracker.core.models import Project
 from tracker.ui import mentions
 from tracker.ui.ansi import C, markup
 from tracker.ui.render import short_times, status_colour
-from tracker.util.text import human_size, parse_time, relative_time, wrap
+from tracker.util.text import human_size, parse_time, printable, relative_time, wrap
 
 LABEL_WIDTH = 16
 
@@ -51,7 +51,7 @@ def print_details(
 	verbose: bool = False,
 	width: int = 70,
 ) -> None:
-	name = Path(path).name
+	name = printable(Path(path).name)
 	status = str(project.get("status", "unknown"))
 
 	exists = Path(path).is_dir()
@@ -73,7 +73,7 @@ def print_details(
 		_field("Deleted at", _stamp(str(project.get("deleted_at", "")), settings))
 
 	_section("Location")
-	_field("Path", path)
+	_field("Path", printable(path))
 	_field("Exists", "yes" if exists else "no", "green" if exists else "red")
 
 	if exists:

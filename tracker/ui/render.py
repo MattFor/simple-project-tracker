@@ -15,6 +15,7 @@ from tracker.util.text import (
 	flatten,
 	pad,
 	parse_time,
+	printable,
 	relative_time,
 	shorten,
 	truncate,
@@ -155,7 +156,7 @@ def layout(settings: Settings) -> list[Segment]:
 
 
 def project_name(path: str, settings: Settings) -> str:
-	name = Path(path).name
+	name = printable(Path(path).name)
 
 	width = settings.get("display.name_max_width", 0)
 	style = str(settings.get("display.name_style", "truncate")).lower()
@@ -211,12 +212,12 @@ def cell(path: str, project: Project, column: str, settings: Settings, tid: int)
 
 	if column == "path":
 		if settings["output"]["absolute_paths"]:
-			return path
+			return printable(path)
 
 		try:
-			return os.path.relpath(path)
+			return printable(os.path.relpath(path))
 		except ValueError:
-			return path
+			return printable(path)
 
 	if column == "last_touched":
 		return timestamp(str(project.get("last_touched", "unknown")), settings)
