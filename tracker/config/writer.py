@@ -2,6 +2,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from tracker.util.files import atomic_write
+
 
 def serialise(value: Any) -> str:
 	if isinstance(value, bool):
@@ -99,10 +101,8 @@ def write_setting(path: Path, dotted: str, value: Any) -> str | None:
 		else:
 			lines[span[0] : span[1]] = [replacement]
 
-	try:
-		path.parent.mkdir(parents=True, exist_ok=True)
-		_ = path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-	except OSError as error:
-		return f"could not write {path}: {error}"
+	# Resolved first: a replaced symlink would leave the file it names behind
+	if not atomic_write(path.resolve(), ("\n".join(lines) + "\n").encode("utf-8")):
+		return f"could not write {path}"
 
 	return None

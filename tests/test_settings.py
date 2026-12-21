@@ -1,5 +1,8 @@
+import os
 import tomllib
 from pathlib import Path
+
+import pytest
 
 from tests.helpers import make_settings
 from tracker.config.defaults import defaults
@@ -108,6 +111,33 @@ def test_writer_replaces_multi_line_arrays(tmp_path: Path):
 
 	assert data["projects"]["ignore"] == [".git"]
 	assert data["output"]["colour"] is True
+
+
+def test_writer_goes_through_a_link_and_leaves_no_other_file(tmp_path: Path):
+	real = tmp_path / "shared" / "settings.toml"
+	real.parent.mkdir()
+	_ = real.write_text("[display]\nlist_limit = 20\n")
+	path = tmp_path / "settings.toml"
+	path.symlink_to(real)
+
+	assert write_setting(path, "display.list_limit", 42) is None
+
+	assert path.is_symlink()
+	assert tomllib.loads(real.read_text())["display"]["list_limit"] == 42
+	assert [entry.name for entry in real.parent.iterdir()] == ["settings.toml"]
+
+
+def test_writer_keeps_the_settings_when_the_write_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+	path = tmp_path / "settings.toml"
+	_ = path.write_text("[display]\nlist_limit = 20\n")
+
+	def full(_: int) -> None:
+		raise OSError("No space left on device")
+
+	monkeypatch.setattr(os, "fsync", full)
+
+	assert write_setting(path, "display.list_limit", 42) == f"could not write {path}"
+	assert path.read_text() == "[display]\nlist_limit = 20\n"
 
 
 def test_serialise_round_trips():

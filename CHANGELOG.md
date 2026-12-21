@@ -10,6 +10,8 @@
 - `t check` printed terminal escape codes that a cloned repository put in a commit subject, a remote
   or a package name. Control characters are now left out, in the listings too.
 - The source package on PyPI carries everything its tests need.
+- `t settings set` and the commands that save a setting write the file in one step. A full disk or a
+  crash in the middle no longer leaves the settings empty.
 
 ## [1.5.0] - 02:12 CET 20-12-2026
 
