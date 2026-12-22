@@ -9,7 +9,7 @@
 A simple, but very customisable tracker to keep track of your projects, their states and
 your notes on them.
 
-![Four views of the tracker on eight sample projects: the browser grouped by folder, t ls with coloured statuses and notes, t check with the size, language and git state of one project, and the todo list with the totals](docs/images/showcase.png)
+![Four views of the tracker on eight sample projects: the browser grouped by folder, t ls with coloured statuses and notes, t check with the size, language and git state of one project, and the todo list with the totals](https://raw.githubusercontent.com/MattFor/simple-project-tracker/master/docs/images/showcase.png)
 
 ## Install
 
