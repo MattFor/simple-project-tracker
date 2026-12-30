@@ -13,6 +13,8 @@ class Patcher(Protocol):
 
 	def chdir(self, path: str | os.PathLike[str]) -> None: ...
 
+	def setenv(self, name: str, value: str) -> None: ...
+
 
 def make_settings(**overrides: Any) -> Settings:
 	settings = Settings.merged({})

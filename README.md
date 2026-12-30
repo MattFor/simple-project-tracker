@@ -10,6 +10,8 @@ A simple, but very customisable tracker for projects, their states and notes on 
 
 ![The browser in the terminal: a project goes from active to review, a new todo is linked to a project, its details open, a search leaves the web projects, and the new todo in the list is set to done](https://raw.githubusercontent.com/MattFor/simple-project-tracker/master/docs/images/showcase.gif)
 
+**[tracker.mattfor.com](https://tracker.mattfor.com/)** runs the browser on sample projects, with the same keys.
+
 Point it at a folder, and it finds the projects by itself. From then on it knows which one was touched last, what state
 each is in and what is left to do.
 

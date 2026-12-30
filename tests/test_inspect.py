@@ -4,6 +4,7 @@ import shlex
 import shutil
 import subprocess
 from contextlib import redirect_stdout
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -190,6 +191,23 @@ def test_an_unstaged_change_in_the_first_file_is_not_counted_as_staged(tmp_path:
 
 	assert info is not None
 	assert (info.staged, info.modified, info.untracked) == (1, 1, 1)
+
+
+def test_a_commit_from_another_time_zone_has_the_local_time(tmp_path: Path, monkeypatch: Patcher):
+	if not shutil.which("git"):
+		pytest.skip("no git")
+
+	repo = tmp_path / "repo"
+	repo.mkdir()
+	monkeypatch.setenv("GIT_COMMITTER_DATE", "1767000000 +1345")
+	git(repo, "init", "-q")
+	git(repo, "commit", "-q", "--allow-empty", "-m", "first")
+
+	git_info.cache_clear()
+	info = git_info(str(repo))
+
+	assert info is not None
+	assert info.committed == datetime.fromtimestamp(1767000000)
 
 
 def test_a_repository_cannot_send_its_own_escape_codes_to_the_terminal(tmp_path: Path):

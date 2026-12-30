@@ -1312,7 +1312,7 @@ class Browser:
 
 		if shown < body:
 			below = len(rows) - self.pane_scroll - shown
-			more = f"↓ {below} more, J to scroll" if below else "↑ K to scroll back"
+			more = f"↓ {below} more, . to scroll" if below else "↑ , to scroll back"
 
 			_ = put(screen, body, left + 2, more[:room], colour_attr("cyan"))
 

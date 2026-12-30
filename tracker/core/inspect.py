@@ -127,7 +127,7 @@ def git_info(path: str) -> GitInfo | None:
 			info.commit, info.subject, stamp = parts[0], printable(parts[1]), parts[2]
 
 			try:
-				info.committed = datetime.fromisoformat(stamp).replace(tzinfo=None)
+				info.committed = datetime.fromisoformat(stamp).astimezone().replace(tzinfo=None)
 			except ValueError:
 				info.committed = None
 
@@ -188,7 +188,7 @@ def git_branches(path: str, *, remote: bool = False) -> tuple[Branch, ...]:
 		name, _, commit, subject, stamp = parts
 
 		try:
-			committed = datetime.fromisoformat(stamp).replace(tzinfo=None)
+			committed = datetime.fromisoformat(stamp).astimezone().replace(tzinfo=None)
 		except ValueError:
 			committed = None
 

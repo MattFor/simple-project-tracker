@@ -38,7 +38,7 @@ classifiers = [
 dependencies = ["windows-curses; sys_platform == 'win32'"]
 
 [project.urls]
-Homepage = "https://github.com/MattFor/simple-project-tracker"
+Homepage = "https://tracker.mattfor.com"
 Source = "https://github.com/MattFor/simple-project-tracker"
 Mirror = "https://codeberg.org/MattFor/simple-project-tracker"
 Issues = "https://github.com/MattFor/simple-project-tracker/issues"
