@@ -5,6 +5,9 @@
 [![Scoop](https://img.shields.io/scoop/v/simple-project-tracker?bucket=https%3A%2F%2Fgithub.com%2FMattFor%2Fscoop-bucket)](https://github.com/MattFor/scoop-bucket)
 [![Release](https://img.shields.io/github/v/release/MattFor/simple-project-tracker)](https://github.com/MattFor/simple-project-tracker/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![|](https://img.shields.io/badge/-6e7681?style=flat)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white)](https://discord.gg/T2yNra8A9x)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/mattfor)
 
 A simple, but very customisable tracker for projects, their states and notes on them.
 
